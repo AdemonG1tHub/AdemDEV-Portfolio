@@ -6,13 +6,12 @@ import { iconHtml } from "@/lib/icon";
 /* ------------------------------ data ------------------------------------ */
 /**
  * Tabs/sections. A project's tab comes from its `category` in site.config.ts
- * ("commissioned" | "projects" | "free"); with none set it falls under "Projects".
+ * ("commissioned" | "projects"); with none set it falls under "Projects".
  * To add another tab, extend `ProjectCategory` in src/types/site.ts and add it here.
  */
 const CATS = [
   { id: "commissioned", label: "Commissioned", blurb: "Built for servers and clients" },
   { id: "projects", label: "Projects", blurb: "My own products and platforms" },
-  { id: "free", label: "Free-to-use", blurb: "Libraries and resources anyone can use" },
 ] as const;
 const catOf = (e: Entry): (typeof CATS)[number]["id"] => e.p.category ?? "projects";
 
@@ -20,7 +19,6 @@ const TIPS = [
   "Every pixel here was placed by hand.",
   "Press / to jump straight to search.",
   "Click any card to flip through its screenshots.",
-  "Hover the profile card. It tilts.",
   "Use ← → inside a project to browse its gallery.",
 ];
 const LOAD_MSGS = ["Loading Projects...", "Generating terrain...", "Optimizing Site...", "Portfolio loaded."];
@@ -30,7 +28,7 @@ const cover = (e: Entry) => (e.p.cover ? `<img src="${escapeHtml(e.p.cover)}" al
 const card = (e: Entry, i: number) => `
   <article class="card reveal" tabindex="0" role="button" data-slug="${e.slug}" data-cat="${catOf(e)}" style="--i:${i % 6};--accent:${escapeHtml(e.p.color ?? "#5fbf4b")}"
     data-search="${escapeHtml(`${e.p.title} ${e.p.desc ?? ""} ${(e.p.tags ?? []).join(" ")}`.toLowerCase())}">
-    <div class="cover">${cover(e)}<span class="badge">${statusTag(e.status)}</span>${e.p.gallery?.length ? `<span class="count">${e.p.gallery.length} shots</span>` : ""}<span class="glare"></span></div>
+    <div class="cover">${cover(e)}<span class="badge">${e.p.free ? tagHtml("Free", "informative") : ""}${statusTag(e.status)}</span>${e.p.gallery?.length ? `<span class="count">${e.p.gallery.length} shots</span>` : ""}<span class="glare"></span></div>
     <div class="body">
       <h3>${e.p.icon ? iconHtml(e.p.icon, "ico") : ""}${escapeHtml(e.p.title)}</h3>
       <p>${escapeHtml(e.p.desc ?? "")}</p>
@@ -49,6 +47,32 @@ const sections = CATS.map((c) => {
 const filters = [{ id: "all", label: "All" }, ...CATS.filter((c) => entries.some((e) => catOf(e) === c.id))];
 const backdropTiles = [...entries, ...entries, ...entries].filter((e) => e.p.cover).slice(0, 30).map((e) => `<i style="background-image:url('${escapeHtml(e.p.cover!)}')"></i>`).join("");
 const active = entries.filter((e) => e.status !== "archived").length;
+
+const STAT_ICONS = ["⌛", "📦", "👑", "⚡"];
+/** Two-letter item glyph + a stable colour per skill, for the toolbelt slots. */
+const skillGlyph = (s: string) => {
+  const w = s.split(/[\s./-]+/).filter(Boolean);
+  const caps = s.match(/[A-Z]/g) ?? [];
+  return (caps.length >= 2 ? caps.slice(0, 2).join("") : w.length > 1 ? w[0]![0]! + w[1]![0]! : s.slice(0, 2)).toUpperCase();
+};
+/** Real brand / game icons from /public/icons; unknown skills fall back to the letter tile. */
+const skillIcon = (s: string): string | null => {
+  const t = s.toLowerCase();
+  if (t.includes("typescript")) return "typescript";
+  if (t.includes("python")) return "python";
+  if (t.includes("node")) return "nodedotjs";
+  if (t.includes("discord")) return "discord";
+  if (t.includes("github")) return "github";
+  if (t.includes("html") || t.includes("css")) return "html5";
+  if (t.includes("endstone")) return "endstone";
+  if (t.includes("bedrock") || t.includes("minecraft")) return "bedrock";
+  return null;
+};
+const skillColor = (s: string) => {
+  let h = 0;
+  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 55% 42%)`;
+};
 
 /** Small, safe Discord-flavoured markdown renderer (input is escaped first, so no raw HTML gets through). */
 function mdToHtml(src: string): string {
@@ -91,44 +115,23 @@ function mdToHtml(src: string): string {
   return out.join("");
 }
 
-/** Discord profile shown on the hero card. These values are a snapshot so the first paint is already
- *  right; `loadDiscordProfile` refreshes them from the live profile when it can. */
 const CDN = "https://cdn.discordapp.com";
 const DEFAULT_PROFILE = {
   username: SITE.discord ?? "",
   avatar: SITE.discordUserId ? `${CDN}/avatars/${SITE.discordUserId}/4632100af80430c350c236bc77cf850c.png?size=256` : "/A.png",
   decoration: `${CDN}/avatar-decoration-presets/a_8552f9857793aed0cf816f370e2df3be.png?size=240&passthrough=true`,
-  bannerColor: "#001a09",
   banner: SITE.discordUserId ? `${CDN}/banners/${SITE.discordUserId}/23391e014cefb56ac9d8c2f9022e7397.png?size=600` : "",
   clanTag: "SKY",
   clanBadge: `${CDN}/clan-badges/1529148687203438803/da7ca447cb8908ebfcbd37529c993743.png?size=32`,
 };
-const years = SITE.stats[0]?.num.match(/^(\d+)/)?.[1] ?? "";
-const STAT_ICONS = ["⌛", "📦", "👑", "⚡"];
-/** Two-letter item glyph + a stable colour per skill, for the toolbelt slots. */
-const skillGlyph = (s: string) => {
-  const w = s.split(/[\s./-]+/).filter(Boolean);
-  const caps = s.match(/[A-Z]/g) ?? [];
-  return (caps.length >= 2 ? caps.slice(0, 2).join("") : w.length > 1 ? w[0]![0]! + w[1]![0]! : s.slice(0, 2)).toUpperCase();
-};
-/** Real brand / game icons from /public/icons; unknown skills fall back to the letter tile. */
-const skillIcon = (s: string): string | null => {
-  const t = s.toLowerCase();
-  if (t.includes("typescript")) return "typescript";
-  if (t.includes("python")) return "python";
-  if (t.includes("node")) return "nodedotjs";
-  if (t.includes("discord")) return "discord";
-  if (t.includes("github")) return "github";
-  if (t.includes("html") || t.includes("css")) return "html5";
-  if (t.includes("endstone")) return "endstone";
-  if (t.includes("bedrock") || t.includes("minecraft")) return "bedrock";
-  return null;
-};
-const skillColor = (s: string) => {
-  let h = 0;
-  for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360;
-  return `hsl(${h} 55% 42%)`;
-};
+/** Most-used tech across the projects (from their tags), for the Skills tab. */
+const NON_TECH = new Set(["free add-on", "free resource", "large project", "open-sourced", "pixel art", "addon", "minecraft", "download", "discord setup", "discovery realm platform"]);
+const tagCounts = new Map<string, number>();
+entries.forEach((e) => (e.p.tags ?? []).forEach((t) => { if (!NON_TECH.has(t.toLowerCase())) tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1); }));
+const topTags = [...tagCounts].sort((a, b) => b[1] - a[1]).slice(0, 6);
+const topMax = topTags[0]?.[1] ?? 1;
+const avatarHtml = () => `<img class="pf-img pf-av-img" src="${escapeHtml(DEFAULT_PROFILE.avatar)}" alt="" width="104" height="104"><img class="pf-deco pf-deco-img" src="${escapeHtml(DEFAULT_PROFILE.decoration)}" alt="">`;
+const sec = (label: string, color: string) => `<div class="pfm-sec" style="--c:${color}"><span>${label}</span></div>`;
 
 const app = mount(
   `<div class="backdrop" aria-hidden="true"><div class="tiles">${backdropTiles}</div></div>
@@ -139,11 +142,11 @@ const app = mount(
         <ul>
           <li><a class="tb-link" href="#top" data-sec="top"><span class="tb-ico" aria-hidden="true">🏠</span>Home</a></li>
           <li><a class="tb-link" href="#work" data-sec="work"><span class="tb-ico" aria-hidden="true">🧰</span>Work</a></li>
-          <li><a class="tb-link" href="#about" data-sec="about"><span class="tb-ico" aria-hidden="true">📜</span>About</a></li>
           <li><a class="tb-link" href="#contact" data-sec="contact"><span class="tb-ico" aria-hidden="true">✉️</span>Contact</a></li>
           <li><a class="tb-link tb-external" href="${escapeHtml(DISCORD)}" target="_blank" rel="noopener noreferrer"><span class="tb-ico" aria-hidden="true">💬</span>Discord<svg class="tb-ext" viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" d="M3 1h4v4H6V3.4L2.7 6.7 1.3 5.3 4.6 2H3z"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a></li>
         </ul>
       </nav>
+      <button class="tb-about" id="tb-about" type="button" aria-haspopup="dialog" aria-label="About ${escapeHtml(SITE.name)}"><span class="tb-av">${avatarHtml()}</span><span>About</span></button>
       <button class="tb-menu" type="button" aria-expanded="false" aria-controls="tb-nav" aria-label="Menu"><i></i><i></i><i></i></button>
     </div>
     <div class="scroll-bar"><i></i></div>
@@ -152,31 +155,16 @@ const app = mount(
   <main id="top">
     <section class="hero">
       <div class="hero-copy">
-        <h1 class="glitch" data-text="LOADING PROJECTS">LOADING PROJECTS</h1>
+        <h1 class="glitch" data-text="${escapeHtml(SITE.name.toUpperCase())}">${escapeHtml(SITE.name.toUpperCase())}</h1>
         <p class="status"><span class="spin"></span><span id="load-msg">${LOAD_MSGS[0]}</span></p>
         <button class="bar" id="bar" aria-label="Replay loading animation"><i></i></button>
         <p class="tip" id="tip"><b>Tip:</b> <span>${TIPS[0]}</span> <button id="tip-next" aria-label="Next tip">↻</button></p>
         <div class="row">
-          <a class="ore-button" data-variant="hero" data-color="gold" href="#work">See featured work</a>
+          <a class="ore-button" data-variant="hero" data-color="gold" href="#work">My Projects</a>
           <a class="ore-button" data-color="blue" href="${escapeHtml(DISCORD)}" target="_blank" rel="noopener noreferrer">Discord</a>
-          <a class="ore-button" data-color="neutral" href="${escapeHtml(SITE.github)}" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a class="ore-button" data-color="secondary" data-white href="${escapeHtml(SITE.github)}" target="_blank" rel="noopener noreferrer">GitHub<svg class="btn-ext" viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" d="M3 1h4v4H6V3.4L2.7 6.7 1.3 5.3 4.6 2H3z"/></svg><span class="visually-hidden"> (opens in a new tab)</span></a>
         </div>
       </div>
-      <aside class="profile tilt" id="profile" aria-label="${escapeHtml(SITE.name)} on Discord">
-        <div class="pf-banner" id="pf-banner" style="--banner:${escapeHtml(DEFAULT_PROFILE.bannerColor)};${DEFAULT_PROFILE.banner ? `--banner-img:url('${escapeHtml(DEFAULT_PROFILE.banner)}')` : ""}"><span class="glare"></span></div>
-        <div class="pf-body">
-          <div class="pf-av">
-            <img class="pf-img" id="pf-av" src="${escapeHtml(DEFAULT_PROFILE.avatar)}" alt="" width="104" height="104">
-            <img class="pf-deco" id="pf-deco" src="${escapeHtml(DEFAULT_PROFILE.decoration)}" alt="" ${DEFAULT_PROFILE.decoration ? "" : "hidden"}>
-          </div>
-          <div class="pf-chips"><span class="pf-clan" id="pf-clan" ${DEFAULT_PROFILE.clanTag ? "" : "hidden"}><img id="pf-clan-badge" src="${escapeHtml(DEFAULT_PROFILE.clanBadge)}" alt="">${escapeHtml(DEFAULT_PROFILE.clanTag)}</span></div>
-          <h3 class="pf-name">${escapeHtml(SITE.name)}</h3>
-          <button type="button" class="pf-handle" id="pf-handle" title="Copy Discord username">@<span id="pf-user">${escapeHtml(DEFAULT_PROFILE.username)}</span><small>copy</small></button>
-          <p class="pf-tagline" id="pf-tagline" ${SITE.discordBio ? "hidden" : ""}>${escapeHtml(SITE.tagline)}</p>
-          <div class="pf-bio md" id="pf-bio" ${SITE.discordBio ? "" : "hidden"}>${SITE.discordBio ? mdToHtml(SITE.discordBio) : ""}</div>
-          ${SITE.discordUserId ? `<a class="ore-button pf-btn" data-color="blue" href="https://discord.com/users/${escapeHtml(SITE.discordUserId)}" target="_blank" rel="noopener noreferrer">Open on Discord</a>` : ""}
-        </div>
-      </aside>
     </section>
 
     <div class="anchor" id="work"></div>
@@ -191,39 +179,7 @@ const app = mount(
     ${sections}
     <p class="empty" id="empty" hidden>No projects match that search. Try a different tag.</p>
 
-    <section class="abt" id="about">
-      <div class="group-head reveal"><div><h2>About</h2><span>Who makes these things</span></div></div>
-      <div class="abt-grid">
-        <article class="abt-card idcard reveal">
-          <div class="id-top">
-            <div class="id-av"><img src="/A.png" alt="">${years ? `<span class="lvl">${years}+ YRS</span>` : ""}</div>
-            <div><h3>${escapeHtml(SITE.name)}</h3><span class="sub">${escapeHtml(SITE.tagline)}</span>
-              <div class="chips">${tagHtml("Creator", "primary")}${tagHtml(`${entries.length} projects`, "informative")}</div></div>
-          </div>
-          <p class="lead">${escapeHtml(SITE.subtitle)}</p>
-          <div class="stats">${SITE.stats.map((s, i) => `<div class="stat"><i>${STAT_ICONS[i % STAT_ICONS.length]}</i><b>${escapeHtml(s.num)}</b><span>${escapeHtml(s.label)}</span></div>`).join("")}</div>
-        </article>
-        <article class="abt-card svc-panel reveal" id="svc">
-          <div class="svc-list" role="tablist" aria-orientation="vertical" aria-label="Services">
-            ${SITE.services.map((s, i) => `<button type="button" class="svc-tab" role="tab" data-i="${i}" aria-selected="${i === 0}"><span class="e">${escapeHtml(s.icon)}</span>${escapeHtml(s.name)}</button>`).join("")}
-          </div>
-          <div class="svc-detail" role="tabpanel" id="svc-detail" aria-live="polite"></div>
-        </article>
-      </div>
-
-      <article class="abt-card belt reveal">
-        <h3>Toolbelt</h3>
-        <div class="belt-name" id="belt-name" aria-live="polite"></div>
-        <div class="hotbar" id="hotbar" role="listbox" aria-label="Skills">
-          ${Array.from({ length: 9 }, (_, i) => {
-            const s = SITE.skills[i];
-            return s
-              ? `<button type="button" class="slot" role="option" data-name="${escapeHtml(s)}" aria-selected="${i === 0}"><kbd>${i + 1}</kbd>${skillIcon(s) ? `<span class="item icon"><img src="/icons/${skillIcon(s)}.svg" alt="" width="32" height="32" loading="lazy"></span>` : `<span class="item" style="background:${skillColor(s)}">${escapeHtml(skillGlyph(s))}</span>`}</button>`
-              : `<span class="slot empty"><kbd>${i + 1}</kbd></span>`;
-          }).join("")}
-        </div>
-      </article>
-
+    <section class="abt">
       <article class="cta2 reveal" id="contact">
         <div><h2>Got something in mind?</h2><p>Tell me what you want built: a Bedrock add-on, a Discord bot, or tooling for your server.</p></div>
         <div class="contact-list">
@@ -254,67 +210,108 @@ const app = mount(
       </aside>
     </div>
   </dialog>
+  <div class="pfm" id="pfm" role="dialog" aria-modal="true" aria-labelledby="pfm-title" hidden>
+    <div class="pfm-inner">
+      <nav class="ore-navbar" aria-label="Profile">
+        <div class="ore-navbar-start">
+          <button type="button" class="ore-navbar-button" id="pfm-close" aria-label="Back"><svg class="nb-ico" viewBox="0 0 8 8" aria-hidden="true"><path fill="currentColor" d="M5 2h1V1H5zm0 0v1H4V2zm1 6H5V7h-.966V6h1v1H6zM3 4h1V3H3zm0 1V4H2v1zm0 0h1v1H3z"/></svg></button>
+        </div>
+        <span class="ore-navbar-title" id="pfm-title">${escapeHtml(SITE.name)}</span>
+        <div class="ore-navbar-actions">
+          <a class="ore-navbar-action" href="${escapeHtml(DISCORD)}" target="_blank" rel="noopener noreferrer"><img src="/icons/discord.svg" alt="" width="22" height="22"><span class="ore-navbar-action-label pfm-dc-label">Discord</span></a>
+        </div>
+      </nav>
+      <div class="pfm-page"><div class="pfm-body">
+        <aside class="pfm-card">
+          <div class="pfm-banner" id="pfm-banner" style="${DEFAULT_PROFILE.banner ? `--banner-img:url('${escapeHtml(DEFAULT_PROFILE.banner)}')` : ""}">
+          </div>
+          <div class="pfm-id">
+            <div class="pfm-av">${avatarHtml()}<span class="on" aria-hidden="true"></span></div>
+            <div><h3 class="pfm-name">${escapeHtml(SITE.name)}<span class="pf-clan" id="pf-clan" ${DEFAULT_PROFILE.clanTag ? "" : "hidden"}><img id="pf-clan-badge" src="${escapeHtml(DEFAULT_PROFILE.clanBadge)}" alt="">${escapeHtml(DEFAULT_PROFILE.clanTag)}</span></h3><small>${escapeHtml(SITE.tagline)}</small>
+              <button type="button" class="pf-handle" id="pf-handle" title="Copy Discord username">@<span id="pf-user">${escapeHtml(DEFAULT_PROFILE.username)}</span><small>copy</small></button></div>
+          </div>
+          <div class="pfm-acts">
+            ${SITE.discordUserId ? `<a class="ore-button" data-color="blue" href="https://discord.com/users/${escapeHtml(SITE.discordUserId)}" target="_blank" rel="noopener noreferrer">Open on Discord</a>` : ""}
+            <a class="ore-button sq" data-color="neutral" href="${escapeHtml(SITE.github)}" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><img src="/icons/github.svg" alt="" width="26" height="26"></a>
+          </div>
+        </aside>
+        <section class="pfm-main">
+          <div class="tabs pfm-tabs" role="tablist" id="pfm-tabs" aria-label="Profile">
+            <button class="ore-tab-button" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+            <button class="ore-tab-button" role="tab" data-tab="skills" aria-selected="false">Skills</button>
+          </div>
+          <div class="pfm-scroll" data-panel="overview">
+            ${SITE.stats.map((st, i) => `<div class="pfm-row"><i>${STAT_ICONS[i % STAT_ICONS.length]}</i><div><b>${escapeHtml(st.num)}</b><small>${escapeHtml(st.label)}</small></div></div>`).join("")}
+            ${sec("About me", "#8cb4ff")}
+            <div class="pfm-row pfm-bio-row"><div><p class="pfm-lead">${escapeHtml(SITE.subtitle)}</p>
+              <div class="pf-bio md" id="pf-bio" ${SITE.discordBio ? "" : "hidden"}>${SITE.discordBio ? mdToHtml(SITE.discordBio) : ""}</div></div></div>
+            ${sec("What I do", "#8be069")}
+            ${SITE.services.map((sv) => `<div class="pfm-row"><i>${escapeHtml(sv.icon)}</i><div><b class="sm">${escapeHtml(sv.name)}</b><small>${escapeHtml(sv.desc)}</small></div></div>`).join("")}
+          </div>
+          <div class="pfm-scroll" data-panel="skills" hidden>
+            ${sec("Toolbelt", "#ffd45a")}
+            <div class="pfm-row pfm-beltrow"><div class="belt"><div class="belt-name" id="belt-name" aria-live="polite"></div>
+              <div class="hotbar" id="hotbar" role="listbox" aria-label="Skills">
+                ${Array.from({ length: 9 }, (_, i) => {
+                  const sk = SITE.skills[i];
+                  return sk
+                    ? `<button type="button" class="slot" role="option" data-name="${escapeHtml(sk)}" aria-selected="${i === 0}"><kbd>${i + 1}</kbd>${skillIcon(sk) ? `<span class="item icon"><img src="/icons/${skillIcon(sk)}.svg" alt="" width="32" height="32" loading="lazy"></span>` : `<span class="item" style="background:${skillColor(sk)}">${escapeHtml(skillGlyph(sk))}</span>`}</button>`
+                    : `<span class="slot empty"><kbd>${i + 1}</kbd></span>`;
+                }).join("")}
+              </div></div></div>
+            ${sec("Most used in my projects", "#8be069")}
+            ${topTags.map(([t, n]) => `<div class="pfm-row"><div class="pfm-grow"><b class="sm">${escapeHtml(t)}</b><small>${n} project${n === 1 ? "" : "s"}</small><div class="pfm-bar"><i style="width:${Math.round((n / topMax) * 100)}%"></i></div></div></div>`).join("")}
+          </div>
+        </section>
+      </div></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status"></div>`,
   "v-hub",
 );
 
 /* ---------------------------- discord profile ---------------------------- */
 interface DiscordUser {
-  username: string; avatar: string | null; banner: string | null; banner_color?: string | null; accent_color?: number | null;
+  username: string; avatar: string | null; banner: string | null;
   avatar_decoration_data?: { asset: string } | null;
   primary_guild?: { identity_guild_id: string; tag: string; badge: string } | null;
   bio?: string | null;
-  theme_colors?: [number, number] | null;
 }
-const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
-/** Applies Discord's profile-theme gradient (primary → accent) to the card. */
-function paintTheme(colors: [string, string] | null | undefined): void {
-  const card = $("#profile", app);
-  if (!card) return;
-  if (colors) { card.style.setProperty("--pf-a", colors[0]); card.style.setProperty("--pf-b", colors[1]); card.classList.add("themed"); }
-}
-const themeOf = (u: DiscordUser): [string, string] | null => (u.theme_colors?.length === 2 ? [hex(u.theme_colors[0]), hex(u.theme_colors[1])] : null);
-/** Bio and theme colours aren't in the basic public profile; this lookup returns them for tracked users. */
-async function loadExtras(id: string): Promise<{ bio?: string | null; theme_colors?: [number, number] | null } | null> {
+/** Bio isn't in the basic public profile; this lookup returns it for tracked users. */
+async function loadExtras(id: string): Promise<{ bio?: string | null } | null> {
   try {
     const res = await fetch(`https://dcdn.dstn.to/profile/${encodeURIComponent(id)}`);
     if (!res.ok) return null;
-    const j = (await res.json()) as { user_profile?: { bio?: string; theme_colors?: [number, number] } };
-    return j.user_profile ? { bio: j.user_profile.bio, theme_colors: j.user_profile.theme_colors } : null;
+    const j = (await res.json()) as { user_profile?: { bio?: string } };
+    return j.user_profile ? { bio: j.user_profile.bio } : null;
   } catch { return null; }
 }
-const PROFILE_KEY = "ore-hub-discord-v1";
+const PROFILE_KEY = "ore-hub-discord-v2";
 function paintProfile(u: DiscordUser, id: string): void {
-  const set = (el: string, fn: (n: HTMLElement) => void) => { const n = $(el, app); if (n) fn(n); };
   const av = u.avatar;
-  if (av) set("#pf-av", (n) => ((n as HTMLImageElement).src = `${CDN}/avatars/${id}/${av}.${av.startsWith("a_") ? "gif" : "png"}?size=256`));
-  set("#pf-deco", (n) => {
-    const a = u.avatar_decoration_data?.asset;
-    n.toggleAttribute("hidden", !a);
-    if (a) (n as HTMLImageElement).src = `${CDN}/avatar-decoration-presets/${a}.png?size=240&passthrough=true`;
+  if (av) $$<HTMLImageElement>(".pf-av-img", app).forEach((n) => (n.src = `${CDN}/avatars/${id}/${av}.${av.startsWith("a_") ? "gif" : "png"}?size=256`));
+  const deco = u.avatar_decoration_data?.asset;
+  $$<HTMLImageElement>(".pf-deco-img", app).forEach((n) => {
+    n.toggleAttribute("hidden", !deco);
+    if (deco) n.src = `${CDN}/avatar-decoration-presets/${deco}.png?size=240&passthrough=true`;
   });
-  set("#pf-banner", (n) => {
-    const color = u.banner_color ?? (u.accent_color != null ? `#${u.accent_color.toString(16).padStart(6, "0")}` : DEFAULT_PROFILE.bannerColor);
-    n.style.setProperty("--banner", color);
-    n.style.setProperty("--banner-img", u.banner ? `url("${CDN}/banners/${id}/${u.banner}.${u.banner.startsWith("a_") ? "gif" : "png"}?size=600")` : "none");
-  });
-  set("#pf-user", (n) => (n.textContent = u.username));
+  if (u.banner) $("#pfm-banner", app)?.style.setProperty("--banner-img", `url("${CDN}/banners/${id}/${u.banner}.${u.banner.startsWith("a_") ? "gif" : "png"}?size=600")`);
+  const un = $("#pf-user", app);
+  if (un) un.textContent = u.username;
   const bio = u.bio ?? SITE.discordBio;
-  if (bio) {
-    set("#pf-bio", (n) => { n.innerHTML = mdToHtml(bio); n.removeAttribute("hidden"); });
-    set("#pf-tagline", (n) => n.setAttribute("hidden", ""));
-  }
-  paintTheme(themeOf(u) ?? (SITE.discordTheme as [string, string] | undefined));
+  const bioEl = $("#pf-bio", app);
+  if (bio && bioEl) { bioEl.innerHTML = mdToHtml(bio); bioEl.removeAttribute("hidden"); }
   const g = u.primary_guild;
-  set("#pf-clan", (n) => {
-    n.toggleAttribute("hidden", !g);
+  const clan = $("#pf-clan", app);
+  if (clan) {
+    clan.toggleAttribute("hidden", !g);
     if (g) {
-      n.lastChild!.textContent = g.tag;
+      clan.lastChild!.textContent = g.tag;
       ($("#pf-clan-badge", app) as HTMLImageElement).src = `${CDN}/clan-badges/${g.identity_guild_id}/${g.badge}.png?size=32`;
     }
-  });
+  }
 }
-/** Refreshes the card from the public Discord profile (cached for 6h; the snapshot above is the fallback). */
+/** Refreshes the profile from the public Discord profile (cached for 6h; the snapshot above is the fallback). */
 async function loadDiscordProfile(id: string): Promise<void> {
   try {
     const cached = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null") as { t: number; id: string; u: DiscordUser } | null;
@@ -330,12 +327,24 @@ async function loadDiscordProfile(id: string): Promise<void> {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify({ t: Date.now(), id, u })); } catch { /* ignore */ }
   } catch { /* offline or blocked: the snapshot stays */ }
 }
-paintTheme(SITE.discordTheme as [string, string] | undefined);
 if (SITE.discordUserId) void loadDiscordProfile(SITE.discordUserId);
 $("#pf-handle", app)?.addEventListener("click", () => {
   navigator.clipboard?.writeText($("#pf-user", app)!.textContent ?? "").catch(() => {});
   toast("Discord username copied");
 });
+
+/* ------------------------------ profile page ----------------------------- */
+const pfm = $("#pfm", app)!;
+const showAbout = () => { pfm.hidden = false; document.documentElement.style.overflow = "hidden"; $(".pfm-page", pfm)!.scrollTop = 0; };
+const hideAbout = () => { pfm.hidden = true; document.documentElement.style.overflow = ""; };
+const openProfile = () => { if (!pfm.hidden) return; history.pushState({ about: 1 }, "", "#about"); showAbout(); };
+const closeProfile = () => { if (pfm.hidden) return; if ((history.state as { about?: number } | null)?.about) history.back(); else { history.replaceState(null, "", location.pathname); hideAbout(); } };
+$("#tb-about", app)!.addEventListener("click", () => { setMenu(false); openProfile(); });
+$("#pfm-close", app)!.addEventListener("click", closeProfile);
+addEventListener("popstate", () => (location.hash === "#about" ? showAbout() : hideAbout()));
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !pfm.hidden) closeProfile(); });
+tablist($("#pfm-tabs", app)!, (id) => $$(".pfm-scroll", pfm).forEach((p) => (p.hidden = p.dataset["panel"] !== id)));
+if (location.hash === "#about") showAbout();
 
 /* ------------------------- loading hero animation ------------------------ */
 const barFill = $<HTMLElement>("#bar i", app)!;
@@ -388,7 +397,6 @@ if (!reduce) {
     });
     el.addEventListener("pointerleave", () => ["--rx", "--ry"].forEach((v) => el.style.setProperty(v, "0deg")));
   };
-  attachTilt($("#profile", app)!, 14);
   $$("#work ~ .group .card", app).forEach((c) => attachTilt(c, 6));
 }
 
@@ -459,7 +467,8 @@ app.addEventListener("click", (e) => {
   e.preventDefault();
   goToSection(id);
 });
-if (/^#(work|about|contact)$/.test(location.hash)) addEventListener("load", () => setTimeout(() => goToSection(location.hash.slice(1)), 400), { once: true });
+if (/^#(work|contact)$/.test(location.hash)) addEventListener("load", () => setTimeout(() => goToSection(location.hash.slice(1)), 400), { once: true });
+
 const menu = $<HTMLButtonElement>(".tb-menu", app)!;
 const tbNav = $("#tb-nav", app)!;
 const setMenu = (open: boolean) => { tbNav.classList.toggle("open", open); menu.setAttribute("aria-expanded", String(open)); };
@@ -630,7 +639,7 @@ function open(slug: string, push = true): void {
   $("#pm-plate", app)!.textContent = e.p.title;
   const shots = e.p.gallery?.length ?? 0;
   $("#pm-info", app)!.innerHTML = `
-    <div class="pm-kicker">${statusTag(e.status)}<span>${shots ? `${shots} screenshot${shots === 1 ? "" : "s"}` : "No screenshots"}</span></div>
+    <div class="pm-kicker">${e.p.free ? tagHtml("Free", "informative") : ""}${statusTag(e.status)}<span>${shots ? `${shots} screenshot${shots === 1 ? "" : "s"}` : "No screenshots"}</span></div>
     <h2 id="pm-title">${e.p.icon ? iconHtml(e.p.icon, "ico") : ""}${escapeHtml(e.p.title)}</h2>
     <p class="pm-desc">${escapeHtml(e.p.desc ?? "")}</p>
     ${(e.p.tags ?? []).length ? `<div class="pm-sec"><h4>Built with</h4><div class="chips">${e.p.tags!.map((t) => tagHtml(t)).join("")}</div></div>` : ""}
@@ -680,32 +689,6 @@ function toast(text: string): void {
   toastT = window.setTimeout(() => t.classList.remove("on"), 1600);
 }
 
-/* ------------------------------ services pane ---------------------------- */
-const svcTabs = $$<HTMLButtonElement>(".svc-tab", app);
-const detail = $("#svc-detail", app)!;
-let svcI = 0, svcAuto = !reduce, svcTimer = 0;
-const SVC_MS = 6500;
-function showSvc(i: number, user = false): void {
-  svcI = i;
-  const s = SITE.services[i]!;
-  svcTabs.forEach((t, n) => t.setAttribute("aria-selected", String(n === i)));
-  detail.innerHTML = `<div class="svc-swap"><div class="big">${escapeHtml(s.icon)}</div><h3>${escapeHtml(s.name)}</h3><p>${escapeHtml(s.desc)}</p></div>
-    <span class="svc-count">${String(i + 1).padStart(2, "0")} / ${String(SITE.services.length).padStart(2, "0")}</span><i class="svc-timer"></i>`;
-  if (user) svcAuto = false;
-  clearTimeout(svcTimer);
-  const bar = detail.querySelector<HTMLElement>(".svc-timer")!;
-  if (svcAuto) {
-    bar.style.setProperty("--dur", `${SVC_MS}ms`);
-    requestAnimationFrame(() => bar.classList.add("run"));
-    svcTimer = window.setTimeout(() => showSvc((svcI + 1) % SITE.services.length), SVC_MS);
-  }
-}
-svcTabs.forEach((t, i) => {
-  t.addEventListener("click", () => showSvc(i, true));
-  t.addEventListener("mouseenter", () => matchMedia("(hover: hover)").matches && showSvc(i, true));
-});
-showSvc(0);
-
 /* ------------------------------ toolbelt -------------------------------- */
 const slots = $$<HTMLButtonElement>(".slot:not(.empty)", app);
 const beltName = $("#belt-name", app)!;
@@ -724,22 +707,4 @@ addEventListener("keydown", (e) => {
   if (n >= 1 && n <= 9) pick(n - 1);
 });
 
-// count-up stats
-$$(".stat b", app).forEach((b) => {
-  const m = b.textContent!.match(/^(\d+)(.*)$/);
-  if (!m || reduce) return;
-  const end = Number(m[1]), suffix = m[2]!;
-  const so = new IntersectionObserver(([en]) => {
-    if (!en!.isIntersecting) return;
-    so.disconnect();
-    const t0 = performance.now();
-    const step = (t: number) => {
-      const p = Math.min(1, (t - t0) / 900);
-      b.textContent = `${Math.round(end * p)}${suffix}`;
-      if (p < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-  so.observe(b);
-});
 void active;

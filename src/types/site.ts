@@ -17,7 +17,7 @@ export type LinkColor = OreButtonColor | "blue" | "neutral";
 export type ProjectStatus = "active" | "wip" | "archived";
 
 /** Which tab a project is listed under on the /ore/hub layout. */
-export type ProjectCategory = "commissioned" | "projects" | "free";
+export type ProjectCategory = "commissioned" | "projects";
 
 export interface LinkButton {
   label: string;
@@ -63,9 +63,11 @@ export interface Project {
   status?: ProjectStatus;
   /**
    * Tab/section on the /ore/hub layout: "commissioned" (built for a server or client),
-   * "projects" (your own products and platforms, the default) or "free" (free-to-use).
+   * "projects" (your own products and platforms, the default).
    */
   category?: ProjectCategory;
+  /** Shows a "Free" tag on the card and in the project popup. */
+  free?: boolean;
   /** Custom URL slug; defaults to a slugified title. */
   slug?: string;
   /** Accent colour (hex). */

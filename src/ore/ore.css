@@ -162,8 +162,8 @@ body.ore-page { --ore-size-unit: 0.1875rem; font-size: 1.15rem; }
 /* Pressed state for the custom colours. The library's `:active` rule drops the
    bottom shadow, but these unlayered colour rules set `--ore-button-shadow` and
    beat it, so the button never looked pressed. Restore it explicitly. */
-.ore-button:is([data-color="blue"], [data-color="neutral"]):active:not([disabled], [loading]),
-.ore-button:is([data-color="blue"], [data-color="neutral"])[data-pressed]:not([disabled], [loading]) {
+.ore-button:is([data-color="blue"], [data-color="neutral"], [data-white]):active:not([disabled], [loading]),
+.ore-button:is([data-color="blue"], [data-color="neutral"], [data-white])[data-pressed]:not([disabled], [loading]) {
   --ore-button-shadow: transparent;
 }
 
