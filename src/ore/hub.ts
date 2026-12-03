@@ -643,7 +643,7 @@ function open(slug: string, push = true): void {
     <h2 id="pm-title">${e.p.icon ? iconHtml(e.p.icon, "ico") : ""}${escapeHtml(e.p.title)}</h2>
     <p class="pm-desc">${escapeHtml(e.p.desc ?? "")}</p>
     ${(e.p.tags ?? []).length ? `<div class="pm-sec"><h4>Built with</h4><div class="chips">${e.p.tags!.map((t) => tagHtml(t)).join("")}</div></div>` : ""}
-    <div class="pm-actions">${linkButtons(e.p, true)}<button class="ore-button" data-color="neutral" id="copy-link">Copy link</button></div>`;
+    <div class="pm-actions">${linkButtons(e.p, true)}<button class="ore-button" data-color="${e.p.title === "DesignX" ? "secondary" : "neutral"}" id="copy-link">Copy link</button></div>`;
   renderShot();
   if (!dlg.open) dlg.showModal();
   if (push) history.replaceState(null, "", `#/${slug}`);

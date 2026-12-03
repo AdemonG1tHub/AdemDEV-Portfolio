@@ -171,6 +171,27 @@ export const SITE: SiteConfig = {
       cover: "/images/cover-art/RealmTransfer.png",
     },
     {
+      icon: "🎨",
+      title: "DesignX",
+      category: "projects",
+      desc: "A design and image editor plus a pixel-art texture editor for game assets. Runs in the browser and as a Windows desktop app, with a canvas engine, filters and text layout built from scratch, brand kits, custom themes and a built-in Discord Embed Creator.",
+      tags: ["TypeScript", "React", "Tauri", "Rust", "Canvas"],
+      status: "active",
+      color: "#6366f1",
+      cover: "/images/cover-art/DesignX.png",
+      links: [
+        { label: "Open DesignX", url: "https://app.designx.lol", color: "blue" },
+        { label: "Website", url: "https://designx.lol", color: "neutral" },
+      ],
+      gallery: [
+        { url: "/images/designx/home.png", caption: "Main Menu" },
+        { url: "/images/designx/editor.png", caption: "Design Editor & Filters" },
+        { url: "/images/designx/texture.png", caption: "Pixel-Art Texture Editor" },
+        { url: "/images/designx/themes.png", caption: "Themes" },
+        { url: "/images/designx/discord.png", caption: "Discord Embed Creator" },
+      ],
+    },
+    {
       icon: "⚔️",
       title: "Kitted Out",
       category: "projects",
