@@ -171,3 +171,11 @@ body.ore-page { --ore-size-unit: 0.1875rem; font-size: 1.15rem; }
 .ore-button[data-color="gold"] { --ore-button-foreground: #1e1e1f; --ore-button-text-shadow: none; }
 /* My `a { color: inherit }` above is unlayered and beat the library's layered button colour on <a> buttons. */
 a.ore-button { color: var(--ore-button-foreground); text-decoration: none; }
+
+/* Tab buttons use the MinecraftFive face */
+@font-face {
+  font-family: "MinecraftFive";
+  src: url("/fonts/minecraft/MinecraftFive.ttf") format("truetype");
+  font-display: swap;
+}
+.ore-tab-button { font-family: "MinecraftFive", var(--ore-font-body), monospace; font-size: 0.92em; }
