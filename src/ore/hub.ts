@@ -10,8 +10,8 @@ import { iconHtml } from "@/lib/icon";
  * To add another tab, extend `ProjectCategory` in src/types/site.ts and add it here.
  */
 const CATS = [
-  { id: "commissioned", label: "Commissioned", blurb: "Built for servers and clients" },
   { id: "projects", label: "Projects", blurb: "My own products and platforms" },
+  { id: "commissioned", label: "Commissioned", blurb: "Built for servers and clients" },
 ] as const;
 const catOf = (e: Entry): (typeof CATS)[number]["id"] => e.p.category ?? "projects";
 

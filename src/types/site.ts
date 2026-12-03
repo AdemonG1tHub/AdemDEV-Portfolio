@@ -14,7 +14,7 @@ import type { OreButtonColor } from "oreui-web";
  */
 export type LinkColor = OreButtonColor | "blue" | "neutral";
 
-export type ProjectStatus = "active" | "wip" | "archived";
+export type ProjectStatus = "active" | "wip" | "archived" | "sale";
 
 /** Which tab a project is listed under on the /ore/hub layout. */
 export type ProjectCategory = "commissioned" | "projects";

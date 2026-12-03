@@ -19,6 +19,7 @@ export const STATUS = {
   active: { label: "Active", variant: "primary" },
   wip: { label: "In development", variant: "warning" },
   archived: { label: "Archived", variant: "secondary" },
+  sale: { label: "For sale", variant: "realms-informative" }
 } as const;
 
 export interface Entry {
