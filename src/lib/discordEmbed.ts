@@ -1,5 +1,5 @@
 import type { Project, SiteConfig } from "@/types/site";
-import { projectSlugs } from "@/lib/slug";
+import { projectSlugs } from "./slug"; // relative: vite.config loads this file before the @ alias exists
 
 /**
  * Builds the Discord "component embed" (Components V2) for the link preview.
