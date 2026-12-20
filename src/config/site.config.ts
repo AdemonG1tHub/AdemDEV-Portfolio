@@ -37,13 +37,20 @@ export const SITE: SiteConfig = {
     tagLine: "Not affiliated with Mojang Studios.",
   },
 
-  // Discord link preview (Components V2). Built from `projects` at build time:
-  // the first `featured` projects show title + description + cover, the next
-  // `gallery` covers follow as a strip. Reorder `projects` to change it.
+  // Discord link preview (Components V2), built from `projects` at build time.
+  // Needs to stay under Discord's 3,000 byte cap: `npm run build` fails if it does not.
   discordEmbed: {
     siteUrl: "https://ademdev.xyz",
-    featured: 2,
-    gallery: 6,
+    title: "AdemDEV",
+    about: "MCBE developer. Add-ons, Discord bots and websites. **DM me for work!**",
+    // Made from the Discord avatar + decoration (hub.ts), flattened because a thumbnail is one image.
+    avatar: "/images/embed/profile.png",
+    links: [
+      { label: "Website", url: "https://ademdev.xyz" },
+      { label: "Discord", url: "https://discord.gg/CN4U5kkfTm" },
+      { label: "GitHub", url: "https://github.com/AdemonG1tHub" },
+    ],
+    collapsible: true,
   },
 
   // ---------------------------------------------------------------------------

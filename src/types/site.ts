@@ -146,18 +146,23 @@ export interface StoreHiddenCta {
 
 /**
  * The Discord link preview for the homepage (a Components V2 "component
- * embed"). Built from `projects`: the first `featured` non-archived projects
- * get their title, description and cover; the next `gallery` covers follow as
- * a strip. Reorder `projects` to change what it shows.
+ * embed"): a profile header, then every non-archived project grouped into
+ * Commissions / Projects / Free add-ons. Group membership comes from each
+ * project's `category` and `free` flag, so there is nothing to keep in sync.
  */
 export interface DiscordEmbedConfig {
-  /** Public origin, used to make cover paths absolute. */
+  /** Public origin, used to make local paths absolute. */
   siteUrl: string;
-  /** Heading; defaults to "<name> Portfolio". */
+  /** Heading; defaults to the site name. */
   title?: string;
-  featured: number;
-  /** Max 10 (Discord's limit). */
-  gallery: number;
+  /** A short "about me" under the heading. Markdown; counts towards the 3,000 byte cap. */
+  about?: string;
+  /** Profile picture shown beside the header (the avatar with its decoration baked in). */
+  avatar?: string;
+  /** Link buttons under the lists. Link style only. */
+  links?: { label: string; url: string }[];
+  /** Group the lists into Collapsible dropdowns. Off falls back to headed lists. */
+  collapsible?: boolean;
 }
 
 export interface SiteConfig {
